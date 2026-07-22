@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallStockLogMapper">
+
+    <resultMap type="MallStockLog" id="MallStockLogResult">
+        <id     property="logId"        column="log_id"         />
+        <result property="skuId"        column="sku_id"         />
+        <result property="productId"    column="product_id"     />
+        <result property="productName"  column="product_name"   />
+        <result property="skuName"      column="sku_name"       />
+        <result property="changeType"   column="change_type"    />
+        <result property="changeNum"    column="change_num"     />
+        <result property="beforeStock"  column="before_stock"   />
+        <result property="afterStock"   column="after_stock"    />
+        <result property="operator"     column="operator"       />
+        <result property="createBy"     column="create_by"      />
+        <result property="createTime"   column="create_time"    />
+        <result property="updateBy"     column="update_by"      />
+        <result property="updateTime"   column="update_time"    />
+        <result property="remark"       column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallStockLogVo">
+        select l.log_id, l.sku_id, l.product_id, p.product_name, s.sku_name,
+               l.change_type, l.change_num, l.before_stock, l.after_stock, l.operator,
+               l.create_by, l.create_time, l.update_by, l.update_time, l.remark
+        from mall_stock_log l
+        left join mall_product p on l.product_id = p.product_id
+        left join mall_product_sku s on l.sku_id = s.sku_id
+    </sql>
+
+    <select id="selectMallStockLogList" parameterType="MallStockLog" resultMap="MallStockLogResult">
+        <include refid="selectMallStockLogVo"/>
+        <where>
+            <if test="productId != null">AND l.product_id = #{productId}</if>
+            <if test="skuId != null">AND l.sku_id = #{skuId}</if>
+            <if test="changeType != null and changeType != ''">AND l.change_type = #{changeType}</if>
+            <if test="operator != null and operator != ''">AND l.operator like concat('%', #{operator}, '%')</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+            <if test="params != null and params.merchantId != null">AND p.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by l.create_time desc, l.log_id desc
+    </select>
+
+    <select id="selectMallStockLogByLogId" parameterType="Long" resultMap="MallStockLogResult">
+        <include refid="selectMallStockLogVo"/>
+        where l.log_id = #{logId}
+    </select>
+
+    <insert id="insertMallStockLog" parameterType="MallStockLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into mall_stock_log(
+            sku_id, product_id, change_type, change_num, before_stock, after_stock,
+            operator, remark, create_by, create_time
+        ) values (
+            #{skuId}, #{productId}, #{changeType}, #{changeNum}, #{beforeStock}, #{afterStock},
+            #{operator}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallStockLog" parameterType="MallStockLog">
+        update mall_stock_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="skuId != null">sku_id = #{skuId},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="changeType != null and changeType != ''">change_type = #{changeType},</if>
+            <if test="changeNum != null">change_num = #{changeNum},</if>
+            <if test="beforeStock != null">before_stock = #{beforeStock},</if>
+            <if test="afterStock != null">after_stock = #{afterStock},</if>
+            <if test="operator != null">operator = #{operator},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where log_id = #{logId}
+    </update>
+
+    <delete id="deleteMallStockLogByLogId" parameterType="Long">
+        delete from mall_stock_log where log_id = #{logId}
+    </delete>
+
+    <delete id="deleteMallStockLogByLogIds" parameterType="Long">
+        delete from mall_stock_log where log_id in
+        <foreach item="logId" collection="array" open="(" separator="," close=")">#{logId}</foreach>
+    </delete>
+</mapper>

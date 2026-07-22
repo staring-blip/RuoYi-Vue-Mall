@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallDashboardMapper">
+
+    <resultMap type="com.ruoyi.mall.domain.MallDashboardVo$MallDashboardItem" id="DashboardItemResult">
+        <result property="name"  column="name"  />
+        <result property="value" column="value" />
+        <result property="count" column="count" />
+    </resultMap>
+
+    <select id="selectTotalSalesAmount" resultType="java.math.BigDecimal">
+        select coalesce(sum(pay_amount), 0)
+        from mall_order
+        where pay_status = '1'
+    </select>
+
+    <select id="selectPaidOrderCount" resultType="java.lang.Long">
+        select count(*)
+        from mall_order
+        where pay_status = '1'
+    </select>
+
+    <select id="selectTotalOrderCount" resultType="java.lang.Long">
+        select count(*) from mall_order
+    </select>
+
+    <select id="selectMemberCount" resultType="java.lang.Long">
+        select count(*) from mall_member
+    </select>
+
+    <select id="selectProductCount" resultType="java.lang.Long">
+        select count(*) from mall_product
+    </select>
+
+    <select id="selectPendingMessageCount" resultType="java.lang.Long">
+        select count(*) from mall_message where status = '0'
+    </select>
+
+    <select id="selectOrderTrend" resultType="java.util.HashMap">
+        select date_format(date(create_time), '%Y-%m-%d') as statDate,
+               count(*) as orderCount,
+               coalesce(sum(case when pay_status = '1' then pay_amount else 0 end), 0) as orderAmount
+        from mall_order
+        where create_time >= curdate() - interval #{days} - 1 day
+        group by date_format(date(create_time), '%Y-%m-%d')
+        order by statDate
+    </select>
+
+    <select id="selectOrderStatusStats" resultMap="DashboardItemResult">
+        select ifnull(d.dict_label, o.order_status) as name,
+               0 as value,
+               count(*) as count
+        from mall_order o
+        left join sys_dict_data d on d.dict_type = 'mall_order_status'
+            and d.dict_value = o.order_status and d.status = '0'
+        group by o.order_status, d.dict_label
+        order by o.order_status
+    </select>
+
+    <select id="selectProductTopStats" resultMap="DashboardItemResult">
+        select i.product_name as name,
+               coalesce(sum(i.total_amount), 0) as value,
+               coalesce(sum(i.quantity), 0) as count
+        from mall_order_item i
+        inner join mall_order o on i.order_id = o.order_id and o.pay_status = '1'
+        group by i.product_id, i.product_name
+        order by value desc
+        limit #{limit}
+    </select>
+</mapper>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallMessageMapper">
+
+    <resultMap type="MallMessage" id="MallMessageResult">
+        <id     property="messageId"     column="message_id"     />
+        <result property="memberId"      column="member_id"      />
+        <result property="nickname"      column="nickname"       />
+        <result property="phone"         column="phone"          />
+        <result property="msgType"       column="msg_type"       />
+        <result property="title"         column="title"          />
+        <result property="content"       column="content"        />
+        <result property="replyContent"  column="reply_content"  />
+        <result property="status"        column="status"         />
+        <result property="productId"     column="product_id"     />
+        <result property="productName"   column="product_name"   />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallMessageVo">
+        select msg.message_id, msg.member_id, m.nickname, m.phone, msg.msg_type, msg.title, msg.content,
+               msg.reply_content, msg.status, msg.product_id, p.product_name,
+               msg.create_by, msg.create_time, msg.update_by, msg.update_time, msg.remark
+        from mall_message msg
+        left join mall_member m on msg.member_id = m.member_id
+        left join mall_product p on msg.product_id = p.product_id
+    </sql>
+
+    <select id="selectMallMessageList" parameterType="MallMessage" resultMap="MallMessageResult">
+        <include refid="selectMallMessageVo"/>
+        <where>
+            <if test="memberId != null">AND msg.member_id = #{memberId}</if>
+            <if test="nickname != null and nickname != ''">AND m.nickname like concat('%', #{nickname}, '%')</if>
+            <if test="msgType != null and msgType != ''">AND msg.msg_type = #{msgType}</if>
+            <if test="title != null and title != ''">AND msg.title like concat('%', #{title}, '%')</if>
+            <if test="status != null and status != ''">AND msg.status = #{status}</if>
+            <if test="productId != null">AND msg.product_id = #{productId}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(msg.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(msg.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+            <if test="params != null and params.merchantId != null">AND p.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by msg.create_time desc, msg.message_id desc
+    </select>
+
+    <select id="selectMallMessageByMessageId" parameterType="Long" resultMap="MallMessageResult">
+        <include refid="selectMallMessageVo"/>
+        where msg.message_id = #{messageId}
+    </select>
+
+    <insert id="insertMallMessage" parameterType="MallMessage" useGeneratedKeys="true" keyProperty="messageId">
+        insert into mall_message(
+            member_id, msg_type, title, content, reply_content, status, product_id,
+            remark, create_by, create_time
+        ) values (
+            #{memberId}, #{msgType}, #{title}, #{content}, #{replyContent}, #{status}, #{productId},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallMessage" parameterType="MallMessage">
+        update mall_message
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="msgType != null and msgType != ''">msg_type = #{msgType},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null and content != ''">content = #{content},</if>
+            <if test="replyContent != null">reply_content = #{replyContent},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where message_id = #{messageId}
+    </update>
+
+    <delete id="deleteMallMessageByMessageId" parameterType="Long">
+        delete from mall_message where message_id = #{messageId}
+    </delete>
+
+    <delete id="deleteMallMessageByMessageIds" parameterType="Long">
+        delete from mall_message where message_id in
+        <foreach item="messageId" collection="array" open="(" separator="," close=")">#{messageId}</foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallOrderConfigMapper">
+
+    <resultMap type="MallOrderConfig" id="MallOrderConfigResult">
+        <id     property="configId"     column="config_id"     />
+        <result property="configKey"    column="config_key"    />
+        <result property="configValue"  column="config_value"  />
+        <result property="configName"   column="config_name"   />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectMallOrderConfigVo">
+        select config_id, config_key, config_value, config_name,
+               create_by, create_time, update_by, update_time, remark
+        from mall_order_config
+    </sql>
+
+    <select id="selectMallOrderConfigList" parameterType="MallOrderConfig" resultMap="MallOrderConfigResult">
+        <include refid="selectMallOrderConfigVo"/>
+        <where>
+            <if test="configKey != null and configKey != ''">AND config_key like concat('%', #{configKey}, '%')</if>
+            <if test="configName != null and configName != ''">AND config_name like concat('%', #{configName}, '%')</if>
+        </where>
+        order by config_id
+    </select>
+
+    <select id="selectMallOrderConfigByConfigId" parameterType="Long" resultMap="MallOrderConfigResult">
+        <include refid="selectMallOrderConfigVo"/>
+        where config_id = #{configId}
+    </select>
+
+    <select id="checkConfigKeyUnique" parameterType="String" resultMap="MallOrderConfigResult">
+        <include refid="selectMallOrderConfigVo"/>
+        where config_key = #{configKey} limit 1
+    </select>
+
+    <insert id="insertMallOrderConfig" parameterType="MallOrderConfig" useGeneratedKeys="true" keyProperty="configId">
+        insert into mall_order_config(
+            config_key, config_value, config_name, remark, create_by, create_time
+        ) values (
+            #{configKey}, #{configValue}, #{configName}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallOrderConfig" parameterType="MallOrderConfig">
+        update mall_order_config
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="configKey != null and configKey != ''">config_key = #{configKey},</if>
+            <if test="configValue != null">config_value = #{configValue},</if>
+            <if test="configName != null">config_name = #{configName},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where config_id = #{configId}
+    </update>
+
+    <delete id="deleteMallOrderConfigByConfigId" parameterType="Long">
+        delete from mall_order_config where config_id = #{configId}
+    </delete>
+
+    <delete id="deleteMallOrderConfigByConfigIds" parameterType="Long">
+        delete from mall_order_config where config_id in
+        <foreach item="configId" collection="array" open="(" separator="," close=")">#{configId}</foreach>
+    </delete>
+</mapper>

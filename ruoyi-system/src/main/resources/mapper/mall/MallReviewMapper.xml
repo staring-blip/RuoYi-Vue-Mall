@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallReviewMapper">
+
+    <resultMap type="MallReview" id="MallReviewResult">
+        <id     property="reviewId"      column="review_id"      />
+        <result property="productId"     column="product_id"     />
+        <result property="productName"   column="product_name"   />
+        <result property="memberId"      column="member_id"      />
+        <result property="orderId"       column="order_id"       />
+        <result property="star"          column="star"           />
+        <result property="content"       column="content"        />
+        <result property="pics"          column="pics"           />
+        <result property="replyContent"  column="reply_content"  />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallReviewVo">
+        select r.review_id, r.product_id, p.product_name, r.member_id, r.order_id,
+               r.star, r.content, r.pics, r.reply_content, r.status,
+               r.create_by, r.create_time, r.update_by, r.update_time, r.remark
+        from mall_review r
+        left join mall_product p on r.product_id = p.product_id
+    </sql>
+
+    <select id="selectMallReviewList" parameterType="MallReview" resultMap="MallReviewResult">
+        <include refid="selectMallReviewVo"/>
+        <where>
+            <if test="productId != null">AND r.product_id = #{productId}</if>
+            <if test="memberId != null">AND r.member_id = #{memberId}</if>
+            <if test="star != null">AND r.star = #{star}</if>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+            <if test="content != null and content != ''">AND r.content like concat('%', #{content}, '%')</if>
+            <if test="params != null and params.merchantId != null">AND p.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by r.create_time desc, r.review_id desc
+    </select>
+
+    <select id="selectMallReviewByReviewId" parameterType="Long" resultMap="MallReviewResult">
+        <include refid="selectMallReviewVo"/>
+        where r.review_id = #{reviewId}
+    </select>
+
+    <insert id="insertMallReview" parameterType="MallReview" useGeneratedKeys="true" keyProperty="reviewId">
+        insert into mall_review(
+            product_id, member_id, order_id, star, content, pics, reply_content,
+            status, remark, create_by, create_time
+        ) values (
+            #{productId}, #{memberId}, #{orderId}, #{star}, #{content}, #{pics}, #{replyContent},
+            #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallReview" parameterType="MallReview">
+        update mall_review
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="star != null">star = #{star},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="pics != null">pics = #{pics},</if>
+            <if test="replyContent != null">reply_content = #{replyContent},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where review_id = #{reviewId}
+    </update>
+
+    <delete id="deleteMallReviewByReviewId" parameterType="Long">
+        delete from mall_review where review_id = #{reviewId}
+    </delete>
+
+    <delete id="deleteMallReviewByReviewIds" parameterType="Long">
+        delete from mall_review where review_id in
+        <foreach item="reviewId" collection="array" open="(" separator="," close=")">#{reviewId}</foreach>
+    </delete>
+</mapper>

@@ -31,6 +31,11 @@ public class LoginUser implements UserDetails
     private Long deptId;
 
     /**
+     * 商户ID（平台管理员为空）
+     */
+    private Long merchantId;
+
+    /**
      * 用户唯一标识
      */
     private String token;
@@ -89,8 +94,19 @@ public class LoginUser implements UserDetails
     {
         this.userId = userId;
         this.deptId = deptId;
+        this.merchantId = user != null ? user.getMerchantId() : null;
         this.user = user;
         this.permissions = permissions;
+    }
+
+    public Long getMerchantId()
+    {
+        return merchantId;
+    }
+
+    public void setMerchantId(Long merchantId)
+    {
+        this.merchantId = merchantId;
     }
 
     public Long getUserId()
@@ -260,6 +276,7 @@ public class LoginUser implements UserDetails
     public void setUser(SysUser user)
     {
         this.user = user;
+        this.merchantId = user != null ? user.getMerchantId() : null;
     }
 
     @Override

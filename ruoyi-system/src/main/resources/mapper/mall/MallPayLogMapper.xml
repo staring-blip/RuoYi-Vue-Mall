@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallPayLogMapper">
+
+    <resultMap type="MallPayLog" id="MallPayLogResult">
+        <id     property="logId"         column="log_id"          />
+        <result property="orderId"       column="order_id"        />
+        <result property="orderNo"       column="order_no"        />
+        <result property="payNo"         column="pay_no"          />
+        <result property="payType"       column="pay_type"        />
+        <result property="amount"        column="amount"          />
+        <result property="payStatus"     column="pay_status"      />
+        <result property="refundAmount"  column="refund_amount"   />
+        <result property="payTime"       column="pay_time"        />
+        <result property="createBy"      column="create_by"       />
+        <result property="createTime"    column="create_time"     />
+        <result property="updateBy"      column="update_by"       />
+        <result property="updateTime"    column="update_time"     />
+        <result property="remark"        column="remark"          />
+    </resultMap>
+
+    <sql id="selectMallPayLogVo">
+        select l.log_id, l.order_id, o.order_no, l.pay_no, l.pay_type, l.amount,
+               l.pay_status, l.refund_amount, l.pay_time,
+               l.create_by, l.create_time, l.update_by, l.update_time, l.remark
+        from mall_pay_log l
+        left join mall_order o on l.order_id = o.order_id
+    </sql>
+
+    <select id="selectMallPayLogList" parameterType="MallPayLog" resultMap="MallPayLogResult">
+        <include refid="selectMallPayLogVo"/>
+        <where>
+            <if test="orderId != null">AND l.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''">AND o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="payNo != null and payNo != ''">AND l.pay_no like concat('%', #{payNo}, '%')</if>
+            <if test="payType != null and payType != ''">AND l.pay_type = #{payType}</if>
+            <if test="payStatus != null and payStatus != ''">AND l.pay_status = #{payStatus}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(l.pay_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(l.pay_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+            <if test="params != null and params.merchantId != null">AND o.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by l.pay_time desc, l.log_id desc
+    </select>
+
+    <select id="selectMallPayLogByLogId" parameterType="Long" resultMap="MallPayLogResult">
+        <include refid="selectMallPayLogVo"/>
+        where l.log_id = #{logId}
+    </select>
+
+    <select id="checkPayNoUnique" parameterType="String" resultMap="MallPayLogResult">
+        select log_id, pay_no from mall_pay_log where pay_no = #{payNo} limit 1
+    </select>
+
+    <insert id="insertMallPayLog" parameterType="MallPayLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into mall_pay_log(
+            order_id, pay_no, pay_type, amount, pay_status, refund_amount, pay_time,
+            remark, create_by, create_time
+        ) values (
+            #{orderId}, #{payNo}, #{payType}, #{amount}, #{payStatus}, #{refundAmount}, #{payTime},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallPayLog" parameterType="MallPayLog">
+        update mall_pay_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="payNo != null and payNo != ''">pay_no = #{payNo},</if>
+            <if test="payType != null and payType != ''">pay_type = #{payType},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="payStatus != null">pay_status = #{payStatus},</if>
+            <if test="refundAmount != null">refund_amount = #{refundAmount},</if>
+            <if test="payTime != null">pay_time = #{payTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where log_id = #{logId}
+    </update>
+
+    <delete id="deleteMallPayLogByLogId" parameterType="Long">
+        delete from mall_pay_log where log_id = #{logId}
+    </delete>
+
+    <delete id="deleteMallPayLogByLogIds" parameterType="Long">
+        delete from mall_pay_log where log_id in
+        <foreach item="logId" collection="array" open="(" separator="," close=")">#{logId}</foreach>
+    </delete>
+</mapper>

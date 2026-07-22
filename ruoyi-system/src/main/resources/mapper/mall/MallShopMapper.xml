@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallShopMapper">
+
+    <resultMap type="MallShop" id="MallShopResult">
+        <id     property="shopId"        column="shop_id"        />
+        <result property="merchantId"    column="merchant_id"    />
+        <result property="merchantName"  column="merchant_name"  />
+        <result property="shopName"      column="shop_name"      />
+        <result property="logo"          column="logo"           />
+        <result property="description"   column="description"    />
+        <result property="expireTime"    column="expire_time"    />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallShopVo">
+        select s.shop_id, s.merchant_id, m.merchant_name, s.shop_name, s.logo, s.description,
+               s.expire_time, s.status, s.create_by, s.create_time, s.update_by, s.update_time, s.remark
+        from mall_shop s
+        left join mall_merchant m on s.merchant_id = m.merchant_id
+    </sql>
+
+    <select id="selectMallShopList" parameterType="MallShop" resultMap="MallShopResult">
+        <include refid="selectMallShopVo"/>
+        <where>
+            <if test="merchantId != null">AND s.merchant_id = #{merchantId}</if>
+            <if test="merchantName != null and merchantName != ''">AND m.merchant_name like concat('%', #{merchantName}, '%')</if>
+            <if test="shopName != null and shopName != ''">AND s.shop_name like concat('%', #{shopName}, '%')</if>
+            <if test="status != null and status != ''">AND s.status = #{status}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(s.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(s.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by s.create_time desc, s.shop_id desc
+    </select>
+
+    <select id="selectMallShopByShopId" parameterType="Long" resultMap="MallShopResult">
+        <include refid="selectMallShopVo"/>
+        where s.shop_id = #{shopId}
+    </select>
+
+    <insert id="insertMallShop" parameterType="MallShop" useGeneratedKeys="true" keyProperty="shopId">
+        insert into mall_shop(
+            merchant_id, shop_name, logo, description, expire_time, status,
+            remark, create_by, create_time
+        ) values (
+            #{merchantId}, #{shopName}, #{logo}, #{description}, #{expireTime}, #{status},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallShop" parameterType="MallShop">
+        update mall_shop
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="merchantId != null">merchant_id = #{merchantId},</if>
+            <if test="shopName != null and shopName != ''">shop_name = #{shopName},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="expireTime != null">expire_time = #{expireTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where shop_id = #{shopId}
+    </update>
+
+    <delete id="deleteMallShopByShopId" parameterType="Long">
+        delete from mall_shop where shop_id = #{shopId}
+    </delete>
+
+    <delete id="deleteMallShopByShopIds" parameterType="Long">
+        delete from mall_shop where shop_id in
+        <foreach item="shopId" collection="array" open="(" separator="," close=")">#{shopId}</foreach>
+    </delete>
+</mapper>

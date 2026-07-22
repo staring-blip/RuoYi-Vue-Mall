@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallFreightTemplateMapper">
+
+    <resultMap type="MallFreightTemplate" id="MallFreightTemplateResult">
+        <id     property="templateId"    column="template_id"    />
+        <result property="templateName"  column="template_name"  />
+        <result property="chargeType"    column="charge_type"    />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallFreightTemplateVo">
+        select template_id, template_name, charge_type, status,
+               create_by, create_time, update_by, update_time, remark
+        from mall_freight_template
+    </sql>
+
+    <select id="selectMallFreightTemplateList" parameterType="MallFreightTemplate" resultMap="MallFreightTemplateResult">
+        <include refid="selectMallFreightTemplateVo"/>
+        <where>
+            <if test="templateName != null and templateName != ''">AND template_name like concat('%', #{templateName}, '%')</if>
+            <if test="chargeType != null and chargeType != ''">AND charge_type = #{chargeType}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        order by template_id
+    </select>
+
+    <select id="selectMallFreightTemplateByTemplateId" parameterType="Long" resultMap="MallFreightTemplateResult">
+        <include refid="selectMallFreightTemplateVo"/>
+        where template_id = #{templateId}
+    </select>
+
+    <select id="checkTemplateNameUnique" parameterType="String" resultMap="MallFreightTemplateResult">
+        <include refid="selectMallFreightTemplateVo"/>
+        where template_name = #{templateName} limit 1
+    </select>
+
+    <insert id="insertMallFreightTemplate" parameterType="MallFreightTemplate" useGeneratedKeys="true" keyProperty="templateId">
+        insert into mall_freight_template(
+            template_name, charge_type, status, remark, create_by, create_time
+        ) values (
+            #{templateName}, #{chargeType}, #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallFreightTemplate" parameterType="MallFreightTemplate">
+        update mall_freight_template
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="templateName != null and templateName != ''">template_name = #{templateName},</if>
+            <if test="chargeType != null">charge_type = #{chargeType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where template_id = #{templateId}
+    </update>
+
+    <delete id="deleteMallFreightTemplateByTemplateId" parameterType="Long">
+        delete from mall_freight_template where template_id = #{templateId}
+    </delete>
+
+    <delete id="deleteMallFreightTemplateByTemplateIds" parameterType="Long">
+        delete from mall_freight_template where template_id in
+        <foreach item="templateId" collection="array" open="(" separator="," close=")">#{templateId}</foreach>
+    </delete>
+</mapper>

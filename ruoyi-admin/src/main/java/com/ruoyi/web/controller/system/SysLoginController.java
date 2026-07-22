@@ -18,6 +18,8 @@ import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.mall.domain.MallMerchant;
+import com.ruoyi.mall.service.IMallMerchantService;
 import com.ruoyi.framework.web.service.SysLoginService;
 import com.ruoyi.framework.web.service.SysPermissionService;
 import com.ruoyi.framework.web.service.TokenService;
@@ -46,6 +48,9 @@ public class SysLoginController
 
     @Autowired
     private ISysConfigService configService;
+
+    @Autowired
+    private IMallMerchantService mallMerchantService;
 
     /**
      * 登录方法
@@ -87,6 +92,9 @@ public class SysLoginController
         ajax.put("user", user);
         ajax.put("roles", roles);
         ajax.put("permissions", permissions);
+        ajax.put("merchantId", user.getMerchantId());
+        ajax.put("merchantName", resolveMerchantName(user.getMerchantId()));
+        ajax.put("isMerchant", SecurityUtils.isMerchantUser());
         ajax.put("pwdChrtype", getSysAccountChrtype());
         ajax.put("isDefaultModifyPwd", initPasswordIsModify(user.getPwdUpdateDate()));
         ajax.put("isPasswordExpired", passwordIsExpiration(user.getPwdUpdateDate()));
@@ -134,5 +142,15 @@ public class SysLoginController
             return DateUtils.differentDaysByMillisecond(nowDate, pwdUpdateDate) > passwordValidateDays;
         }
         return false;
+    }
+
+    private String resolveMerchantName(Long merchantId)
+    {
+        if (merchantId == null || merchantId <= 0)
+        {
+            return null;
+        }
+        MallMerchant merchant = mallMerchantService.selectMallMerchantByMerchantId(merchantId);
+        return merchant != null ? merchant.getMerchantName() : null;
     }
 }

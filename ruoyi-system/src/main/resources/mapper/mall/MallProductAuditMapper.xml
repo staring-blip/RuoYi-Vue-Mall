@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallProductAuditMapper">
+
+    <resultMap type="MallProductAudit" id="MallProductAuditResult">
+        <id     property="auditId"      column="audit_id"      />
+        <result property="productId"    column="product_id"    />
+        <result property="productName"  column="product_name"  />
+        <result property="merchantId"   column="merchant_id"   />
+        <result property="merchantName" column="merchant_name" />
+        <result property="auditStatus"  column="audit_status"  />
+        <result property="auditRemark"  column="audit_remark"  />
+        <result property="auditBy"      column="audit_by"      />
+        <result property="auditTime"    column="audit_time"    />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectMallProductAuditVo">
+        select a.audit_id, a.product_id, p.product_name, a.merchant_id, m.merchant_name,
+               a.audit_status, a.audit_remark, a.audit_by, a.audit_time,
+               a.create_by, a.create_time, a.update_by, a.update_time, a.remark
+        from mall_product_audit a
+        left join mall_product p on a.product_id = p.product_id
+        left join mall_merchant m on a.merchant_id = m.merchant_id
+    </sql>
+
+    <select id="selectMallProductAuditList" parameterType="MallProductAudit" resultMap="MallProductAuditResult">
+        <include refid="selectMallProductAuditVo"/>
+        <where>
+            <if test="productId != null">AND a.product_id = #{productId}</if>
+            <if test="productName != null and productName != ''">AND p.product_name like concat('%', #{productName}, '%')</if>
+            <if test="merchantId != null">AND a.merchant_id = #{merchantId}</if>
+            <if test="merchantName != null and merchantName != ''">AND m.merchant_name like concat('%', #{merchantName}, '%')</if>
+            <if test="auditStatus != null and auditStatus != ''">AND a.audit_status = #{auditStatus}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(a.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(a.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by a.create_time desc, a.audit_id desc
+    </select>
+
+    <select id="selectMallProductAuditByAuditId" parameterType="Long" resultMap="MallProductAuditResult">
+        <include refid="selectMallProductAuditVo"/>
+        where a.audit_id = #{auditId}
+    </select>
+
+    <insert id="insertMallProductAudit" parameterType="MallProductAudit" useGeneratedKeys="true" keyProperty="auditId">
+        insert into mall_product_audit(
+            product_id, merchant_id, audit_status, audit_remark, audit_by, audit_time,
+            remark, create_by, create_time
+        ) values (
+            #{productId}, #{merchantId}, #{auditStatus}, #{auditRemark}, #{auditBy}, #{auditTime},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallProductAudit" parameterType="MallProductAudit">
+        update mall_product_audit
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="merchantId != null">merchant_id = #{merchantId},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where audit_id = #{auditId}
+    </update>
+
+    <delete id="deleteMallProductAuditByAuditId" parameterType="Long">
+        delete from mall_product_audit where audit_id = #{auditId}
+    </delete>
+
+    <delete id="deleteMallProductAuditByAuditIds" parameterType="Long">
+        delete from mall_product_audit where audit_id in
+        <foreach item="auditId" collection="array" open="(" separator="," close=")">#{auditId}</foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallCommissionLogMapper">
+
+    <resultMap type="MallCommissionLog" id="MallCommissionLogResult">
+        <id     property="logId"             column="log_id"              />
+        <result property="distributorId"     column="distributor_id"      />
+        <result property="nickname"          column="nickname"            />
+        <result property="phone"             column="phone"               />
+        <result property="orderId"           column="order_id"            />
+        <result property="orderNo"           column="order_no"            />
+        <result property="commissionAmount"  column="commission_amount"   />
+        <result property="status"            column="status"              />
+        <result property="createBy"          column="create_by"           />
+        <result property="createTime"        column="create_time"         />
+        <result property="updateBy"          column="update_by"           />
+        <result property="updateTime"        column="update_time"         />
+        <result property="remark"            column="remark"              />
+    </resultMap>
+
+    <sql id="selectMallCommissionLogVo">
+        select l.log_id, l.distributor_id, m.nickname, m.phone,
+               l.order_id, o.order_no, l.commission_amount, l.status,
+               l.create_by, l.create_time, l.update_by, l.update_time, l.remark
+        from mall_commission_log l
+        left join mall_distributor d on l.distributor_id = d.distributor_id
+        left join mall_member m on d.member_id = m.member_id
+        left join mall_order o on l.order_id = o.order_id
+    </sql>
+
+    <select id="selectMallCommissionLogList" parameterType="MallCommissionLog" resultMap="MallCommissionLogResult">
+        <include refid="selectMallCommissionLogVo"/>
+        <where>
+            <if test="distributorId != null">AND l.distributor_id = #{distributorId}</if>
+            <if test="nickname != null and nickname != ''">AND m.nickname like concat('%', #{nickname}, '%')</if>
+            <if test="orderId != null">AND l.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''">AND o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="status != null and status != ''">AND l.status = #{status}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by l.create_time desc, l.log_id desc
+    </select>
+
+    <select id="selectMallCommissionLogByLogId" parameterType="Long" resultMap="MallCommissionLogResult">
+        <include refid="selectMallCommissionLogVo"/>
+        where l.log_id = #{logId}
+    </select>
+
+    <insert id="insertMallCommissionLog" parameterType="MallCommissionLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into mall_commission_log(
+            distributor_id, order_id, commission_amount, status, remark, create_by, create_time
+        ) values (
+            #{distributorId}, #{orderId}, #{commissionAmount}, #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallCommissionLog" parameterType="MallCommissionLog">
+        update mall_commission_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="distributorId != null">distributor_id = #{distributorId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="commissionAmount != null">commission_amount = #{commissionAmount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where log_id = #{logId}
+    </update>
+
+    <delete id="deleteMallCommissionLogByLogId" parameterType="Long">
+        delete from mall_commission_log where log_id = #{logId}
+    </delete>
+
+    <delete id="deleteMallCommissionLogByLogIds" parameterType="Long">
+        delete from mall_commission_log where log_id in
+        <foreach item="logId" collection="array" open="(" separator="," close=")">#{logId}</foreach>
+    </delete>
+</mapper>

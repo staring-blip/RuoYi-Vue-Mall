@@ -42,6 +42,20 @@ nbdist/
 *.xml.versionsBackup
 *.swp
 
+######################################################################
+# Local secrets / runtime (do not publish)
+.mysql-tmp.cnf
+*.cnf.local
+dump.rdb
+*.rdb
+
+# Copy from application-druid.yml.example and fill in locally
+ruoyi-admin/src/main/resources/application-druid.yml
+
+# Local upload path
+/uploadPath/
+C:/ruoyi/uploadPath/
+
 !*/build/*.java
 !*/build/*.html
 !*/build/*.xml

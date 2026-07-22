@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallProductSkuMapper">
+
+    <resultMap type="MallProductSku" id="MallProductSkuResult">
+        <id     property="skuId"          column="sku_id"           />
+        <result property="productId"      column="product_id"       />
+        <result property="productName"    column="product_name"     />
+        <result property="skuCode"        column="sku_code"         />
+        <result property="skuName"        column="sku_name"         />
+        <result property="specJson"       column="spec_json"        />
+        <result property="pic"            column="pic"              />
+        <result property="price"          column="price"            />
+        <result property="originalPrice"  column="original_price"   />
+        <result property="costPrice"      column="cost_price"       />
+        <result property="stock"          column="stock"            />
+        <result property="warnStock"      column="warn_stock"       />
+        <result property="saleCount"      column="sale_count"       />
+        <result property="status"         column="status"           />
+        <result property="createBy"       column="create_by"        />
+        <result property="createTime"     column="create_time"      />
+        <result property="updateBy"       column="update_by"        />
+        <result property="updateTime"     column="update_time"      />
+        <result property="remark"         column="remark"           />
+    </resultMap>
+
+    <sql id="selectMallProductSkuVo">
+        select s.sku_id, s.product_id, p.product_name, s.sku_code, s.sku_name, s.spec_json,
+               s.pic, s.price, s.original_price, s.cost_price, s.stock, s.warn_stock,
+               s.sale_count, s.status, s.create_by, s.create_time, s.update_by, s.update_time, s.remark
+        from mall_product_sku s
+        left join mall_product p on s.product_id = p.product_id
+    </sql>
+
+    <select id="selectMallProductSkuList" parameterType="MallProductSku" resultMap="MallProductSkuResult">
+        <include refid="selectMallProductSkuVo"/>
+        <where>
+            <if test="productId != null">AND s.product_id = #{productId}</if>
+            <if test="skuCode != null and skuCode != ''">AND s.sku_code like concat('%', #{skuCode}, '%')</if>
+            <if test="skuName != null and skuName != ''">AND s.sku_name like concat('%', #{skuName}, '%')</if>
+            <if test="status != null and status != ''">AND s.status = #{status}</if>
+            <if test="params != null and params.merchantId != null">AND p.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by s.product_id, s.sku_id
+    </select>
+
+    <select id="selectMallProductSkuBySkuId" parameterType="Long" resultMap="MallProductSkuResult">
+        <include refid="selectMallProductSkuVo"/>
+        where s.sku_id = #{skuId}
+    </select>
+
+    <insert id="insertMallProductSku" parameterType="MallProductSku" useGeneratedKeys="true" keyProperty="skuId">
+        insert into mall_product_sku(
+            product_id, sku_code, sku_name, spec_json, pic, price, original_price, cost_price,
+            stock, warn_stock, sale_count, status, remark, create_by, create_time
+        ) values (
+            #{productId}, #{skuCode}, #{skuName}, #{specJson}, #{pic}, #{price}, #{originalPrice}, #{costPrice},
+            #{stock}, #{warnStock}, #{saleCount}, #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallProductSku" parameterType="MallProductSku">
+        update mall_product_sku
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="skuCode != null">sku_code = #{skuCode},</if>
+            <if test="skuName != null and skuName != ''">sku_name = #{skuName},</if>
+            <if test="specJson != null">spec_json = #{specJson},</if>
+            <if test="pic != null">pic = #{pic},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="originalPrice != null">original_price = #{originalPrice},</if>
+            <if test="costPrice != null">cost_price = #{costPrice},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="warnStock != null">warn_stock = #{warnStock},</if>
+            <if test="saleCount != null">sale_count = #{saleCount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where sku_id = #{skuId}
+    </update>
+
+    <delete id="deleteMallProductSkuBySkuId" parameterType="Long">
+        delete from mall_product_sku where sku_id = #{skuId}
+    </delete>
+
+    <delete id="deleteMallProductSkuBySkuIds" parameterType="Long">
+        delete from mall_product_sku where sku_id in
+        <foreach item="skuId" collection="array" open="(" separator="," close=")">#{skuId}</foreach>
+    </delete>
+</mapper>

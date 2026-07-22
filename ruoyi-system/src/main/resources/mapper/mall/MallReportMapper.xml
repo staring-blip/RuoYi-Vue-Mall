@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallReportMapper">
+
+    <resultMap type="com.ruoyi.mall.domain.MallReportOrderVo" id="OrderReportResult">
+        <result property="statDate"    column="stat_date"    />
+        <result property="orderCount"  column="order_count"  />
+        <result property="paidCount"   column="paid_count"   />
+        <result property="paidAmount"  column="paid_amount"  />
+        <result property="unpaidCount" column="unpaid_count" />
+    </resultMap>
+
+    <resultMap type="com.ruoyi.mall.domain.MallReportProductVo" id="ProductReportResult">
+        <result property="productId"    column="product_id"    />
+        <result property="productName"  column="product_name"  />
+        <result property="salesQty"     column="sales_qty"     />
+        <result property="salesAmount"  column="sales_amount"  />
+        <result property="orderCount"   column="order_count"   />
+    </resultMap>
+
+    <resultMap type="com.ruoyi.mall.domain.MallReportMemberVo" id="MemberReportResult">
+        <result property="memberId"   column="member_id"   />
+        <result property="nickname"   column="nickname"    />
+        <result property="phone"      column="phone"       />
+        <result property="regDate"    column="reg_date"    />
+        <result property="orderCount" column="order_count" />
+        <result property="totalSpent" column="total_spent" />
+    </resultMap>
+
+    <sql id="dateRangeFilter">
+        <if test="beginDate != null and beginDate != ''">
+            and create_time &gt;= #{beginDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            and create_time &lt; date_add(#{endDate}, interval 1 day)
+        </if>
+    </sql>
+
+    <sql id="orderDateRangeFilter">
+        <if test="beginDate != null and beginDate != ''">
+            and o.create_time &gt;= #{beginDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            and o.create_time &lt; date_add(#{endDate}, interval 1 day)
+        </if>
+    </sql>
+
+    <select id="selectOrderReportList" parameterType="com.ruoyi.mall.domain.MallReportQuery" resultMap="OrderReportResult">
+        select date_format(date(create_time), '%Y-%m-%d') as stat_date,
+               count(*) as order_count,
+               sum(case when pay_status = '1' then 1 else 0 end) as paid_count,
+               coalesce(sum(case when pay_status = '1' then pay_amount else 0 end), 0) as paid_amount,
+               sum(case when pay_status = '0' then 1 else 0 end) as unpaid_count
+        from mall_order
+        <where>
+            <include refid="dateRangeFilter"/>
+        </where>
+        group by date_format(date(create_time), '%Y-%m-%d')
+        order by stat_date desc
+    </select>
+
+    <select id="selectProductReportList" parameterType="com.ruoyi.mall.domain.MallReportQuery" resultMap="ProductReportResult">
+        select i.product_id,
+               i.product_name,
+               coalesce(sum(i.quantity), 0) as sales_qty,
+               coalesce(sum(i.total_amount), 0) as sales_amount,
+               count(distinct i.order_id) as order_count
+        from mall_order_item i
+        inner join mall_order o on i.order_id = o.order_id and o.pay_status = '1'
+        <where>
+            <include refid="orderDateRangeFilter"/>
+        </where>
+        group by i.product_id, i.product_name
+        order by sales_amount desc
+    </select>
+
+    <select id="selectMemberReportList" parameterType="com.ruoyi.mall.domain.MallReportQuery" resultMap="MemberReportResult">
+        select m.member_id,
+               m.nickname,
+               m.phone,
+               date_format(m.create_time, '%Y-%m-%d') as reg_date,
+               count(o.order_id) as order_count,
+               coalesce(sum(o.pay_amount), 0) as total_spent
+        from mall_member m
+        left join mall_order o on m.member_id = o.member_id
+            and o.pay_status = '1'
+            <if test="beginDate != null and beginDate != ''">
+                and o.create_time &gt;= #{beginDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                and o.create_time &lt; date_add(#{endDate}, interval 1 day)
+            </if>
+        group by m.member_id, m.nickname, m.phone, date_format(m.create_time, '%Y-%m-%d')
+        order by total_spent desc, m.member_id
+    </select>
+</mapper>

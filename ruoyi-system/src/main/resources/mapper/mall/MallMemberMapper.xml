@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallMemberMapper">
+
+    <resultMap type="MallMember" id="MallMemberResult">
+        <id     property="memberId"     column="member_id"     />
+        <result property="userId"       column="user_id"       />
+        <result property="nickname"     column="nickname"      />
+        <result property="phone"        column="phone"         />
+        <result property="avatar"       column="avatar"        />
+        <result property="levelId"      column="level_id"      />
+        <result property="totalAmount"  column="total_amount"  />
+        <result property="points"       column="points"        />
+        <result property="balance"      column="balance"       />
+        <result property="status"       column="status"        />
+        <result property="tags"         column="tags"          />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectMallMemberVo">
+        select member_id, user_id, nickname, phone, avatar, level_id, total_amount,
+               points, balance, status, tags, create_by, create_time, update_by, update_time, remark
+        from mall_member
+    </sql>
+
+    <select id="selectMallMemberList" parameterType="MallMember" resultMap="MallMemberResult">
+        <include refid="selectMallMemberVo"/>
+        <where>
+            <if test="nickname != null and nickname != ''">AND nickname like concat('%', #{nickname}, '%')</if>
+            <if test="phone != null and phone != ''">AND phone like concat('%', #{phone}, '%')</if>
+            <if test="levelId != null">AND level_id = #{levelId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="tags != null and tags != ''">AND tags like concat('%', #{tags}, '%')</if>
+        </where>
+        order by member_id desc
+    </select>
+
+    <select id="selectMallMemberByMemberId" parameterType="Long" resultMap="MallMemberResult">
+        <include refid="selectMallMemberVo"/>
+        where member_id = #{memberId}
+    </select>
+
+    <select id="checkPhoneUnique" parameterType="String" resultMap="MallMemberResult">
+        <include refid="selectMallMemberVo"/>
+        where phone = #{phone} limit 1
+    </select>
+
+    <insert id="insertMallMember" parameterType="MallMember" useGeneratedKeys="true" keyProperty="memberId">
+        insert into mall_member(
+            user_id, nickname, phone, avatar, level_id, total_amount, points, balance,
+            status, tags, remark, create_by, create_time
+        ) values (
+            #{userId}, #{nickname}, #{phone}, #{avatar}, #{levelId}, #{totalAmount}, #{points}, #{balance},
+            #{status}, #{tags}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallMember" parameterType="MallMember">
+        update mall_member
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="nickname != null and nickname != ''">nickname = #{nickname},</if>
+            <if test="phone != null and phone != ''">phone = #{phone},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="levelId != null">level_id = #{levelId},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="points != null">points = #{points},</if>
+            <if test="balance != null">balance = #{balance},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where member_id = #{memberId}
+    </update>
+
+    <delete id="deleteMallMemberByMemberId" parameterType="Long">
+        delete from mall_member where member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMallMemberByMemberIds" parameterType="Long">
+        delete from mall_member where member_id in
+        <foreach item="memberId" collection="array" open="(" separator="," close=")">#{memberId}</foreach>
+    </delete>
+</mapper>

@@ -50,8 +50,8 @@
       <el-row :gutter="20" class="mb8">
         <el-col :span="12">
           <div class="info-item">
-            <label class="info-label">岗位：</label>
-            <span class="info-value plaintext">{{ postNames || '无岗位' }}</span>
+            <label class="info-label">所属商户：</label>
+            <span class="info-value plaintext">{{ merchantLabel }}</span>
           </div>
         </el-col>
         <el-col :span="12">
@@ -62,8 +62,14 @@
         </el-col>
       </el-row>
       <el-row :gutter="20" class="mb8">
-        <el-col :span="24">
-          <div class="info-item full-width">
+        <el-col :span="12">
+          <div class="info-item">
+            <label class="info-label">岗位：</label>
+            <span class="info-value plaintext">{{ postNames || '无岗位' }}</span>
+          </div>
+        </el-col>
+        <el-col :span="12">
+          <div class="info-item">
             <label class="info-label">角色：</label>
             <span class="info-value plaintext">{{ roleNames || '无角色' }}</span>
           </div>
@@ -127,6 +133,7 @@
 
 <script>
 import { getUser } from '@/api/system/user'
+import { listMerchant } from '@/api/mall/merchant'
 
 export default {
   name: 'UserViewDrawer',
@@ -137,12 +144,20 @@ export default {
       loading: false,
       info: {},
       postOptions: [],
-      roleOptions: []
+      roleOptions: [],
+      merchantOptions: []
     }
   },
   computed: {
     sexLabel() {
       return this.selectDictLabel(this.dict.type.sys_user_sex, this.info.sex) || '-'
+    },
+    merchantLabel() {
+      if (!this.info.merchantId) {
+        return '平台'
+      }
+      const merchant = this.merchantOptions.find(item => item.merchantId === this.info.merchantId)
+      return merchant ? merchant.merchantName : ('商户ID:' + this.info.merchantId)
     },
     postNames() {
       if (!this.postOptions.length) return ''
@@ -154,6 +169,11 @@ export default {
       const ids = this.info.roleIds || []
       return this.roleOptions.filter(r => ids.includes(r.roleId)).map(r => r.roleName).join('、') || ''
     }
+  },
+  created() {
+    listMerchant({ pageNum: 1, pageSize: 500 }).then(response => {
+      this.merchantOptions = response.rows || []
+    })
   },
   methods: {
     open(userId) {

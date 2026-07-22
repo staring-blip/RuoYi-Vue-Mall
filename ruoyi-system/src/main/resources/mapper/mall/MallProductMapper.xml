@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallProductMapper">
+
+    <resultMap type="MallProduct" id="MallProductResult">
+        <id     property="productId"         column="product_id"          />
+        <result property="categoryId"        column="category_id"         />
+        <result property="categoryName"      column="category_name"       />
+        <result property="brandId"           column="brand_id"            />
+        <result property="brandName"         column="brand_name"          />
+        <result property="typeId"            column="type_id"             />
+        <result property="typeName"          column="type_name"           />
+        <result property="merchantId"        column="merchant_id"         />
+        <result property="shopId"            column="shop_id"             />
+        <result property="productName"       column="product_name"        />
+        <result property="productSn"         column="product_sn"          />
+        <result property="pic"               column="pic"                 />
+        <result property="albumPics"         column="album_pics"          />
+        <result property="detail"            column="detail"              />
+        <result property="price"             column="price"               />
+        <result property="originalPrice"     column="original_price"      />
+        <result property="costPrice"         column="cost_price"          />
+        <result property="stock"             column="stock"               />
+        <result property="saleCount"         column="sale_count"          />
+        <result property="unit"              column="unit"                />
+        <result property="weight"            column="weight"              />
+        <result property="productType"       column="product_type"        />
+        <result property="publishStatus"     column="publish_status"      />
+        <result property="verifyStatus"      column="verify_status"       />
+        <result property="freightTemplateId" column="freight_template_id" />
+        <result property="keywords"          column="keywords"            />
+        <result property="sort"              column="sort"                />
+        <result property="delFlag"           column="del_flag"            />
+        <result property="createBy"          column="create_by"           />
+        <result property="createTime"        column="create_time"         />
+        <result property="updateBy"          column="update_by"           />
+        <result property="updateTime"        column="update_time"         />
+        <result property="remark"            column="remark"              />
+    </resultMap>
+
+    <sql id="selectMallProductVo">
+        select p.product_id, p.category_id, c.category_name, p.brand_id, b.brand_name,
+               p.type_id, t.type_name, p.merchant_id, p.shop_id, p.product_name, p.product_sn,
+               p.pic, p.album_pics, p.detail, p.price, p.original_price, p.cost_price,
+               p.stock, p.sale_count, p.unit, p.weight, p.product_type, p.publish_status,
+               p.verify_status, p.freight_template_id, p.keywords, p.sort, p.del_flag,
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark
+        from mall_product p
+        left join mall_category c on p.category_id = c.category_id
+        left join mall_brand b on p.brand_id = b.brand_id
+        left join mall_product_type t on p.type_id = t.type_id
+    </sql>
+
+    <select id="selectMallProductList" parameterType="MallProduct" resultMap="MallProductResult">
+        <include refid="selectMallProductVo"/>
+        <where>
+            p.del_flag = '0'
+            <if test="productName != null and productName != ''">AND p.product_name like concat('%', #{productName}, '%')</if>
+            <if test="productSn != null and productSn != ''">AND p.product_sn like concat('%', #{productSn}, '%')</if>
+            <if test="categoryId != null">AND p.category_id = #{categoryId}</if>
+            <if test="brandId != null">AND p.brand_id = #{brandId}</if>
+            <if test="typeId != null">AND p.type_id = #{typeId}</if>
+            <if test="publishStatus != null and publishStatus != ''">AND p.publish_status = #{publishStatus}</if>
+            <if test="verifyStatus != null and verifyStatus != ''">AND p.verify_status = #{verifyStatus}</if>
+            <if test="merchantId != null">AND p.merchant_id = #{merchantId}</if>
+        </where>
+        order by p.sort, p.product_id desc
+    </select>
+
+    <select id="selectMallProductByProductId" parameterType="Long" resultMap="MallProductResult">
+        <include refid="selectMallProductVo"/>
+        where p.product_id = #{productId}
+    </select>
+
+    <insert id="insertMallProduct" parameterType="MallProduct" useGeneratedKeys="true" keyProperty="productId">
+        insert into mall_product(
+            category_id, brand_id, type_id, merchant_id, shop_id, product_name, product_sn,
+            pic, album_pics, detail, price, original_price, cost_price, stock, sale_count,
+            unit, weight, product_type, publish_status, verify_status, freight_template_id,
+            keywords, sort, del_flag, remark, create_by, create_time
+        ) values (
+            #{categoryId}, #{brandId}, #{typeId}, #{merchantId}, #{shopId}, #{productName}, #{productSn},
+            #{pic}, #{albumPics}, #{detail}, #{price}, #{originalPrice}, #{costPrice}, #{stock}, #{saleCount},
+            #{unit}, #{weight}, #{productType}, #{publishStatus}, #{verifyStatus}, #{freightTemplateId},
+            #{keywords}, #{sort}, #{delFlag}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallProduct" parameterType="MallProduct">
+        update mall_product
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="brandId != null">brand_id = #{brandId},</if>
+            <if test="typeId != null">type_id = #{typeId},</if>
+            <if test="productName != null and productName != ''">product_name = #{productName},</if>
+            <if test="productSn != null">product_sn = #{productSn},</if>
+            <if test="pic != null">pic = #{pic},</if>
+            <if test="albumPics != null">album_pics = #{albumPics},</if>
+            <if test="detail != null">detail = #{detail},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="originalPrice != null">original_price = #{originalPrice},</if>
+            <if test="costPrice != null">cost_price = #{costPrice},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="saleCount != null">sale_count = #{saleCount},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="weight != null">weight = #{weight},</if>
+            <if test="productType != null">product_type = #{productType},</if>
+            <if test="publishStatus != null">publish_status = #{publishStatus},</if>
+            <if test="verifyStatus != null">verify_status = #{verifyStatus},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where product_id = #{productId}
+    </update>
+
+    <delete id="deleteMallProductByProductId" parameterType="Long">
+        update mall_product set del_flag = '2' where product_id = #{productId}
+    </delete>
+
+    <delete id="deleteMallProductByProductIds" parameterType="Long">
+        update mall_product set del_flag = '2' where product_id in
+        <foreach item="productId" collection="array" open="(" separator="," close=")">#{productId}</foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallBalanceLogMapper">
+
+    <resultMap type="MallBalanceLog" id="MallBalanceLogResult">
+        <id     property="logId"          column="log_id"           />
+        <result property="memberId"       column="member_id"        />
+        <result property="nickname"       column="nickname"         />
+        <result property="phone"          column="phone"            />
+        <result property="changeType"     column="change_type"      />
+        <result property="changeAmount"   column="change_amount"    />
+        <result property="beforeBalance"  column="before_balance"   />
+        <result property="afterBalance"   column="after_balance"    />
+        <result property="createBy"       column="create_by"        />
+        <result property="createTime"     column="create_time"      />
+        <result property="updateBy"       column="update_by"        />
+        <result property="updateTime"     column="update_time"      />
+        <result property="remark"         column="remark"           />
+    </resultMap>
+
+    <sql id="selectMallBalanceLogVo">
+        select l.log_id, l.member_id, m.nickname, m.phone,
+               l.change_type, l.change_amount, l.before_balance, l.after_balance,
+               l.create_by, l.create_time, l.update_by, l.update_time, l.remark
+        from mall_balance_log l
+        left join mall_member m on l.member_id = m.member_id
+    </sql>
+
+    <select id="selectMallBalanceLogList" parameterType="MallBalanceLog" resultMap="MallBalanceLogResult">
+        <include refid="selectMallBalanceLogVo"/>
+        <where>
+            <if test="memberId != null">AND l.member_id = #{memberId}</if>
+            <if test="nickname != null and nickname != ''">AND m.nickname like concat('%', #{nickname}, '%')</if>
+            <if test="phone != null and phone != ''">AND m.phone like concat('%', #{phone}, '%')</if>
+            <if test="changeType != null and changeType != ''">AND l.change_type = #{changeType}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(l.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by l.create_time desc, l.log_id desc
+    </select>
+
+    <select id="selectMallBalanceLogByLogId" parameterType="Long" resultMap="MallBalanceLogResult">
+        <include refid="selectMallBalanceLogVo"/>
+        where l.log_id = #{logId}
+    </select>
+
+    <insert id="insertMallBalanceLog" parameterType="MallBalanceLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into mall_balance_log(
+            member_id, change_type, change_amount, before_balance, after_balance,
+            remark, create_by, create_time
+        ) values (
+            #{memberId}, #{changeType}, #{changeAmount}, #{beforeBalance}, #{afterBalance},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallBalanceLog" parameterType="MallBalanceLog">
+        update mall_balance_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="changeType != null and changeType != ''">change_type = #{changeType},</if>
+            <if test="changeAmount != null">change_amount = #{changeAmount},</if>
+            <if test="beforeBalance != null">before_balance = #{beforeBalance},</if>
+            <if test="afterBalance != null">after_balance = #{afterBalance},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where log_id = #{logId}
+    </update>
+
+    <delete id="deleteMallBalanceLogByLogId" parameterType="Long">
+        delete from mall_balance_log where log_id = #{logId}
+    </delete>
+
+    <delete id="deleteMallBalanceLogByLogIds" parameterType="Long">
+        delete from mall_balance_log where log_id in
+        <foreach item="logId" collection="array" open="(" separator="," close=")">#{logId}</foreach>
+    </delete>
+</mapper>

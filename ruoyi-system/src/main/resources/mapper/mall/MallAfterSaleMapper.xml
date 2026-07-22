@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallAfterSaleMapper">
+
+    <resultMap type="MallAfterSale" id="MallAfterSaleResult">
+        <id     property="afterSaleId"  column="after_sale_id"  />
+        <result property="orderId"      column="order_id"       />
+        <result property="orderNo"      column="order_no"       />
+        <result property="orderItemId"  column="order_item_id"  />
+        <result property="productName"  column="product_name"   />
+        <result property="memberId"     column="member_id"      />
+        <result property="type"         column="type"           />
+        <result property="reason"       column="reason"         />
+        <result property="amount"       column="amount"         />
+        <result property="status"       column="status"         />
+        <result property="pics"         column="pics"           />
+        <result property="createBy"     column="create_by"      />
+        <result property="createTime"   column="create_time"    />
+        <result property="updateBy"     column="update_by"      />
+        <result property="updateTime"   column="update_time"    />
+        <result property="remark"       column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallAfterSaleVo">
+        select a.after_sale_id, a.order_id, o.order_no, a.order_item_id, i.product_name,
+               a.member_id, a.type, a.reason, a.amount, a.status, a.pics,
+               a.create_by, a.create_time, a.update_by, a.update_time, a.remark
+        from mall_after_sale a
+        left join mall_order o on a.order_id = o.order_id
+        left join mall_order_item i on a.order_item_id = i.item_id
+    </sql>
+
+    <select id="selectMallAfterSaleList" parameterType="MallAfterSale" resultMap="MallAfterSaleResult">
+        <include refid="selectMallAfterSaleVo"/>
+        <where>
+            <if test="orderId != null">AND a.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''">AND o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="memberId != null">AND a.member_id = #{memberId}</if>
+            <if test="type != null and type != ''">AND a.type = #{type}</if>
+            <if test="status != null and status != ''">AND a.status = #{status}</if>
+            <if test="reason != null and reason != ''">AND a.reason like concat('%', #{reason}, '%')</if>
+            <if test="params != null and params.merchantId != null">AND o.merchant_id = #{params.merchantId}</if>
+        </where>
+        order by a.create_time desc, a.after_sale_id desc
+    </select>
+
+    <select id="selectMallAfterSaleByAfterSaleId" parameterType="Long" resultMap="MallAfterSaleResult">
+        <include refid="selectMallAfterSaleVo"/>
+        where a.after_sale_id = #{afterSaleId}
+    </select>
+
+    <insert id="insertMallAfterSale" parameterType="MallAfterSale" useGeneratedKeys="true" keyProperty="afterSaleId">
+        insert into mall_after_sale(
+            order_id, order_item_id, member_id, type, reason, amount, status, pics,
+            remark, create_by, create_time
+        ) values (
+            #{orderId}, #{orderItemId}, #{memberId}, #{type}, #{reason}, #{amount}, #{status}, #{pics},
+            #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallAfterSale" parameterType="MallAfterSale">
+        update mall_after_sale
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="orderItemId != null">order_item_id = #{orderItemId},</if>
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="type != null and type != ''">type = #{type},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="pics != null">pics = #{pics},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where after_sale_id = #{afterSaleId}
+    </update>
+
+    <delete id="deleteMallAfterSaleByAfterSaleId" parameterType="Long">
+        delete from mall_after_sale where after_sale_id = #{afterSaleId}
+    </delete>
+
+    <delete id="deleteMallAfterSaleByAfterSaleIds" parameterType="Long">
+        delete from mall_after_sale where after_sale_id in
+        <foreach item="afterSaleId" collection="array" open="(" separator="," close=")">#{afterSaleId}</foreach>
+    </delete>
+</mapper>

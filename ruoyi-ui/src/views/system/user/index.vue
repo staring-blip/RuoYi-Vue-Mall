@@ -53,6 +53,11 @@
           </el-table-column>
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns.nickName.visible" :show-overflow-tooltip="true" />
           <el-table-column label="部门" align="center" key="deptName" prop="dept.deptName" v-if="columns.deptName.visible" :show-overflow-tooltip="true" />
+          <el-table-column label="所属商户" align="center" key="merchantId" v-if="columns.merchantId.visible" min-width="120" :show-overflow-tooltip="true">
+            <template slot-scope="scope">
+              <span>{{ merchantLabelById(scope.row.merchantId) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns.phonenumber.visible" width="120" />
           <el-table-column label="状态" align="center" key="status" v-if="columns.status.visible">
             <template slot-scope="scope">
@@ -147,8 +152,29 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="角色">
-              <el-select v-model="form.roleIds" multiple placeholder="请选择角色">
+              <el-select v-model="form.roleIds" multiple placeholder="请选择角色" @change="handleRoleChange">
                 <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" :disabled="item.status == 1"></el-option>
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item label="所属商户" prop="merchantId">
+              <el-select
+                v-model="form.merchantId"
+                placeholder="平台账号留空；商户账号请选择"
+                clearable
+                filterable
+                style="width:100%"
+                :disabled="!requiresMerchantBinding"
+              >
+                <el-option
+                  v-for="item in merchantOptions"
+                  :key="item.merchantId"
+                  :label="merchantOptionLabel(item)"
+                  :value="item.merchantId"
+                />
               </el-select>
             </el-form-item>
           </el-col>
@@ -176,6 +202,7 @@
 
 <script>
 import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus, deptTreeSelect } from "@/api/system/user"
+import { listMerchant } from "@/api/mall/merchant"
 import Treeselect from "@riophae/vue-treeselect"
 import "@riophae/vue-treeselect/dist/vue-treeselect.css"
 import TreePanel from "@/components/TreePanel"
@@ -220,6 +247,8 @@ export default {
       postOptions: [],
       // 角色选项
       roleOptions: [],
+      // 商户选项
+      merchantOptions: [],
       // 表单参数
       form: {},
       // 查询参数
@@ -237,6 +266,7 @@ export default {
         userName: { label: '用户名称', visible: true },
         nickName: { label: '用户昵称', visible: true },
         deptName: { label: '部门', visible: true },
+        merchantId: { label: '所属商户', visible: true },
         phonenumber: { label: '手机号码', visible: true },
         status: { label: '状态', visible: true },
         createTime: { label: '创建时间', visible: true }
@@ -267,14 +297,44 @@ export default {
       }
     }
   },
+  computed: {
+    requiresMerchantBinding() {
+      const roleIds = this.form.roleIds || []
+      return roleIds.some(roleId => {
+        const role = this.roleOptions.find(item => item.roleId === roleId)
+        return role && role.roleKey === "merchant"
+      })
+    }
+  },
   created() {
     this.getList()
     this.getDeptTree()
+    this.loadMerchantOptions()
     this.getConfigKey("sys.user.initPassword").then(response => {
       this.initPassword = response.msg
     })
   },
   methods: {
+    loadMerchantOptions() {
+      listMerchant({ pageNum: 1, pageSize: 500, status: "0" }).then(response => {
+        this.merchantOptions = response.rows || []
+      })
+    },
+    merchantOptionLabel(item) {
+      return item.merchantName + " (ID:" + item.merchantId + ")"
+    },
+    merchantLabelById(merchantId) {
+      if (!merchantId) {
+        return "平台"
+      }
+      const merchant = this.merchantOptions.find(item => item.merchantId === merchantId)
+      return merchant ? merchant.merchantName : ("商户ID:" + merchantId)
+    },
+    handleRoleChange() {
+      if (!this.requiresMerchantBinding) {
+        this.form.merchantId = undefined
+      }
+    },
     /** 查询用户列表 */
     getList() {
       this.loading = true
@@ -337,6 +397,7 @@ export default {
         sex: undefined,
         status: "0",
         remark: undefined,
+        merchantId: undefined,
         postIds: [],
         roleIds: []
       }
@@ -422,6 +483,13 @@ export default {
     submitForm() {
       this.$refs["form"].validate(valid => {
         if (valid) {
+          if (this.requiresMerchantBinding && !this.form.merchantId) {
+            this.$modal.msgError("已分配商户管理员角色，请选择所属商户")
+            return
+          }
+          if (!this.requiresMerchantBinding) {
+            this.form.merchantId = null
+          }
           if (this.form.userId != undefined) {
             updateUser(this.form).then(() => {
               this.$modal.msgSuccess("修改成功")

@@ -52,6 +52,38 @@ public class SecurityUtils
     }
 
     /**
+     * 获取商户ID（平台账号返回 null）
+     */
+    public static Long getMerchantId()
+    {
+        try
+        {
+            return getLoginUser().getMerchantId();
+        }
+        catch (Exception e)
+        {
+            throw new ServiceException("获取商户ID异常", HttpStatus.UNAUTHORIZED);
+        }
+    }
+
+    /**
+     * 是否为商户账号
+     */
+    public static boolean isMerchantUser()
+    {
+        Long merchantId = getMerchantId();
+        return merchantId != null && merchantId > 0;
+    }
+
+    /**
+     * 是否为平台管理员（含超级管理员及未绑定商户的后台账号）
+     */
+    public static boolean isPlatformAdmin()
+    {
+        return isAdmin() || !isMerchantUser();
+    }
+
+    /**
      * 获取用户账户
      **/
     public static String getUsername()

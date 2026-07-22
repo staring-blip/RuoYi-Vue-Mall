@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallDistributorMapper">
+
+    <resultMap type="MallDistributor" id="MallDistributorResult">
+        <id     property="distributorId"    column="distributor_id"    />
+        <result property="memberId"         column="member_id"         />
+        <result property="nickname"         column="nickname"          />
+        <result property="phone"            column="phone"             />
+        <result property="commissionRate"   column="commission_rate"   />
+        <result property="totalCommission"  column="total_commission"  />
+        <result property="status"           column="status"            />
+        <result property="createBy"         column="create_by"         />
+        <result property="createTime"       column="create_time"       />
+        <result property="updateBy"         column="update_by"         />
+        <result property="updateTime"       column="update_time"       />
+        <result property="remark"           column="remark"            />
+    </resultMap>
+
+    <sql id="selectMallDistributorVo">
+        select d.distributor_id, d.member_id, m.nickname, m.phone,
+               d.commission_rate, d.total_commission, d.status,
+               d.create_by, d.create_time, d.update_by, d.update_time, d.remark
+        from mall_distributor d
+        left join mall_member m on d.member_id = m.member_id
+    </sql>
+
+    <select id="selectMallDistributorList" parameterType="MallDistributor" resultMap="MallDistributorResult">
+        <include refid="selectMallDistributorVo"/>
+        <where>
+            <if test="memberId != null">AND d.member_id = #{memberId}</if>
+            <if test="nickname != null and nickname != ''">AND m.nickname like concat('%', #{nickname}, '%')</if>
+            <if test="phone != null and phone != ''">AND m.phone like concat('%', #{phone}, '%')</if>
+            <if test="status != null and status != ''">AND d.status = #{status}</if>
+        </where>
+        order by d.create_time desc, d.distributor_id desc
+    </select>
+
+    <select id="selectMallDistributorByDistributorId" parameterType="Long" resultMap="MallDistributorResult">
+        <include refid="selectMallDistributorVo"/>
+        where d.distributor_id = #{distributorId}
+    </select>
+
+    <select id="checkMemberIdUnique" parameterType="Long" resultMap="MallDistributorResult">
+        <include refid="selectMallDistributorVo"/>
+        where d.member_id = #{memberId} limit 1
+    </select>
+
+    <insert id="insertMallDistributor" parameterType="MallDistributor" useGeneratedKeys="true" keyProperty="distributorId">
+        insert into mall_distributor(
+            member_id, commission_rate, total_commission, status, remark, create_by, create_time
+        ) values (
+            #{memberId}, #{commissionRate}, #{totalCommission}, #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallDistributor" parameterType="MallDistributor">
+        update mall_distributor
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="commissionRate != null">commission_rate = #{commissionRate},</if>
+            <if test="totalCommission != null">total_commission = #{totalCommission},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where distributor_id = #{distributorId}
+    </update>
+
+    <delete id="deleteMallDistributorByDistributorId" parameterType="Long">
+        delete from mall_distributor where distributor_id = #{distributorId}
+    </delete>
+
+    <delete id="deleteMallDistributorByDistributorIds" parameterType="Long">
+        delete from mall_distributor where distributor_id in
+        <foreach item="distributorId" collection="array" open="(" separator="," close=")">#{distributorId}</foreach>
+    </delete>
+</mapper>

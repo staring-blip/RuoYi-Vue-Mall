@@ -14,6 +14,9 @@ const user = {
     name: '',
     nickName: '',
     avatar: '',
+    merchantId: null,
+    merchantName: '',
+    isMerchant: false,
     roles: [],
     permissions: []
   },
@@ -39,6 +42,15 @@ const user = {
     },
     SET_PERMISSIONS: (state, permissions) => {
       state.permissions = permissions
+    },
+    SET_MERCHANT_ID: (state, merchantId) => {
+      state.merchantId = merchantId
+    },
+    SET_MERCHANT_NAME: (state, merchantName) => {
+      state.merchantName = merchantName
+    },
+    SET_IS_MERCHANT: (state, isMerchant) => {
+      state.isMerchant = isMerchant
     }
   },
 
@@ -80,6 +92,9 @@ const user = {
           commit('SET_NAME', user.userName)
           commit('SET_NICK_NAME', user.nickName)
           commit('SET_AVATAR', avatar)
+          commit('SET_MERCHANT_ID', res.merchantId || user.merchantId || null)
+          commit('SET_MERCHANT_NAME', res.merchantName || '')
+          commit('SET_IS_MERCHANT', !!res.isMerchant)
           cache.session.set('pwrChrtype', res.pwdChrtype)
           /* 初始密码提示 */
           if(res.isDefaultModifyPwd) {
@@ -107,6 +122,9 @@ const user = {
           commit('SET_TOKEN', '')
           commit('SET_ROLES', [])
           commit('SET_PERMISSIONS', [])
+          commit('SET_MERCHANT_ID', null)
+          commit('SET_MERCHANT_NAME', '')
+          commit('SET_IS_MERCHANT', false)
           removeToken()
           resolve()
         }).catch(error => {

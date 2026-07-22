@@ -193,6 +193,14 @@ public class BaseController
     }
 
     /**
+     * 获取登录商户id（平台账号为 null）
+     */
+    public Long getMerchantId()
+    {
+        return getLoginUser().getMerchantId();
+    }
+
+    /**
      * 获取登录用户名
      */
     public String getUsername()

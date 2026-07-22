@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.MallMemberLevelMapper">
+
+    <resultMap type="MallMemberLevel" id="MallMemberLevelResult">
+        <id     property="levelId"       column="level_id"       />
+        <result property="levelName"     column="level_name"     />
+        <result property="minAmount"     column="min_amount"     />
+        <result property="discountRate"  column="discount_rate"  />
+        <result property="benefits"      column="benefits"       />
+        <result property="sort"          column="sort"           />
+        <result property="status"        column="status"         />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectMallMemberLevelVo">
+        select level_id, level_name, min_amount, discount_rate, benefits, sort, status,
+               create_by, create_time, update_by, update_time, remark
+        from mall_member_level
+    </sql>
+
+    <select id="selectMallMemberLevelList" parameterType="MallMemberLevel" resultMap="MallMemberLevelResult">
+        <include refid="selectMallMemberLevelVo"/>
+        <where>
+            <if test="levelName != null and levelName != ''">AND level_name like concat('%', #{levelName}, '%')</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        order by sort, level_id
+    </select>
+
+    <select id="selectMallMemberLevelByLevelId" parameterType="Long" resultMap="MallMemberLevelResult">
+        <include refid="selectMallMemberLevelVo"/>
+        where level_id = #{levelId}
+    </select>
+
+    <select id="checkLevelNameUnique" parameterType="String" resultMap="MallMemberLevelResult">
+        <include refid="selectMallMemberLevelVo"/>
+        where level_name = #{levelName} limit 1
+    </select>
+
+    <insert id="insertMallMemberLevel" parameterType="MallMemberLevel" useGeneratedKeys="true" keyProperty="levelId">
+        insert into mall_member_level(
+            level_name, min_amount, discount_rate, benefits, sort, status, remark, create_by, create_time
+        ) values (
+            #{levelName}, #{minAmount}, #{discountRate}, #{benefits}, #{sort}, #{status}, #{remark}, #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateMallMemberLevel" parameterType="MallMemberLevel">
+        update mall_member_level
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="levelName != null and levelName != ''">level_name = #{levelName},</if>
+            <if test="minAmount != null">min_amount = #{minAmount},</if>
+            <if test="discountRate != null">discount_rate = #{discountRate},</if>
+            <if test="benefits != null">benefits = #{benefits},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where level_id = #{levelId}
+    </update>
+
+    <delete id="deleteMallMemberLevelByLevelId" parameterType="Long">
+        delete from mall_member_level where level_id = #{levelId}
+    </delete>
+
+    <delete id="deleteMallMemberLevelByLevelIds" parameterType="Long">
+        delete from mall_member_level where level_id in
+        <foreach item="levelId" collection="array" open="(" separator="," close=")">#{levelId}</foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,17 @@
+import request from '@/utils/request'
+
+export function listShop(query) {
+  return request({ url: '/mall/shop/list', method: 'get', params: query })
+}
+export function getShop(shopId) {
+  return request({ url: '/mall/shop/' + shopId, method: 'get' })
+}
+export function addShop(data) {
+  return request({ url: '/mall/shop', method: 'post', data: data })
+}
+export function updateShop(data) {
+  return request({ url: '/mall/shop', method: 'put', data: data })
+}
+export function delShop(shopId) {
+  return request({ url: '/mall/shop/' + shopId, method: 'delete' })
+}
